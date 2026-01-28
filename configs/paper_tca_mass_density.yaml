@@ -1,0 +1,46 @@
+run:
+  seed: 7
+  out_dir: runs/paper_tca_mass_density/single
+
+data:
+  path: data/processed/tca_mass_density.csv
+  default_pressure_pa: 101325
+  task:
+    property: Mass density
+  columns:
+    smiles: smiles
+    inchi: inchi
+    temperature: T
+    pressure: P
+    target: y
+    property: quantitykind
+  dedup:
+    enabled: true
+
+split:
+  type: scaffold
+  train_size: 0.8
+  val_size: 0.1
+  test_size: 0.1
+  condition_ood:
+    quantile: 0.8
+
+featurize:
+  type: rdkit_desc
+  include_conditions: true
+  morgan_fp:
+    radius: 2
+    n_bits: 2048
+
+model:
+  type: ridge
+  ridge:
+    alpha: 1.0
+  rf:
+    n_estimators: 400
+    min_samples_leaf: 1
+  fp_mlp:
+    hidden_layer_sizes: [512, 256]
+    alpha: 0.0001
+    max_iter: 200
+

@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+runs/
+data/raw/
+data/processed/
+
+*.joblib
+PRD.md
+paper/

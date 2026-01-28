@@ -1,0 +1,56 @@
+run:
+  seed: 7
+  out_dir: runs/paper_tca_dynamic_viscosity/method_xgb_single
+
+data:
+  path: data/processed/tca_dynamic_viscosity.csv
+  default_pressure_pa: 101325
+  task:
+    property: Dynamic viscosity
+  columns:
+    smiles: smiles
+    inchi: inchi
+    temperature: T
+    pressure: P
+    target: y
+    target_error: y_error
+    property: quantitykind
+  transforms:
+    log_target: true
+    eval_on_original_scale: true
+  weights:
+    type: inv_var_log
+    epsilon: 1.0e-12
+    clip_max: 1000000.0
+
+split:
+  type: condition_ood
+  train_size: 0.8
+  val_size: 0.1
+  test_size: 0.1
+  condition_ood:
+    quantile: 0.8
+
+featurize:
+  type: morgan_fp
+  include_conditions: true
+  condition_features: physics
+  morgan_fp:
+    radius: 2
+    n_bits: 2048
+
+model:
+  type: xgb
+  xgb:
+    n_estimators: 5000
+    learning_rate: 0.03
+    max_depth: 8
+    min_child_weight: 1.0
+    subsample: 0.8
+    colsample_bytree: 0.7
+    reg_lambda: 1.0
+    reg_alpha: 0.0
+    gamma: 0.0
+    tree_method: hist
+    early_stopping_rounds: 200
+

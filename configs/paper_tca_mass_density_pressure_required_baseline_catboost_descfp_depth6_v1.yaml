@@ -1,0 +1,56 @@
+run:
+  seed: 7
+  out_dir: runs/unused_in_sweep
+
+data:
+  path: data/processed/tca_mass_density_pressure_required.csv
+  task:
+    property: Mass density
+  columns:
+    smiles: smiles
+    inchi: inchi
+    temperature: T
+    pressure: P
+    target: y
+    target_error: y_error
+    property: quantitykind
+  transforms:
+    log_target: false
+    eval_on_original_scale: false
+
+split:
+  type: scaffold
+  train_size: 0.8
+  val_size: 0.1
+  test_size: 0.1
+  condition_ood:
+    quantile: 0.8
+
+featurize:
+  type: desc_fp
+  include_conditions: true
+  condition_features: basic
+  interaction_features: none
+  morgan_fp:
+    radius: 2
+    n_bits: 2048
+
+model:
+  type: catboost
+  catboost:
+    iterations: 12000
+    learning_rate: 0.03
+    depth: 6
+    l2_leaf_reg: 10.0
+    early_stopping_rounds: 300
+
+sweep:
+  out_dir: runs/paper_tca_mass_density/baseline_catboost_descfp_depth6_pressure_required_v1
+  seeds: [1, 2, 3]
+  split_types: [random, molecule, scaffold, condition_ood]
+  feature_types: [desc_fp]
+  include_conditions: [true]
+  condition_features: [basic]
+  interaction_features: [none]
+  model_types: [catboost]
+

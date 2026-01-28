@@ -1,0 +1,107 @@
+run:
+  seed: 7
+  out_dir: runs/unused_in_sweep
+
+data:
+  path: data/processed/tca_dynamic_viscosity.csv
+  default_pressure_pa: 101325
+  task:
+    property: Dynamic viscosity
+  columns:
+    smiles: smiles
+    inchi: inchi
+    temperature: T
+    pressure: P
+    target: y
+    target_error: y_error
+    property: quantitykind
+  transforms:
+    log_target: true
+    eval_on_original_scale: true
+  weights:
+    type: none
+    epsilon: 1.0e-12
+    clip_max: null
+
+split:
+  type: scaffold
+  train_size: 0.8
+  val_size: 0.1
+  test_size: 0.1
+  condition_ood:
+    quantile: 0.8
+
+featurize:
+  type: desc_fp
+  include_conditions: true
+  condition_features: physics
+  interaction_features: struct_x_cond
+  morgan_fp:
+    radius: 2
+    n_bits: 2048
+
+model:
+  type: range_gated_xgb_ridge
+  range_gated_xgb_ridge:
+    in_range_use_weights: false
+    ood_use_weights: false
+    in_range_cond_dim: null
+  ridge:
+    alpha: 1.0
+  xgb:
+    n_estimators: 3500
+    learning_rate: 0.05
+    max_depth: 6
+    min_child_weight: 1.0
+    subsample: 0.8
+    colsample_bytree: 0.8
+    reg_lambda: 1.0
+    reg_alpha: 0.0
+    gamma: 0.0
+    tree_method: hist
+    early_stopping_rounds: null
+
+sweep:
+  out_dir: runs/paper_tca_dynamic_viscosity/tune_xgb_descfp_scaffold_v1
+  seeds: [1, 2, 3]
+  split_types: [scaffold]
+  feature_types: [desc_fp]
+  include_conditions: [true]
+  condition_features: [physics]
+  interaction_features: [struct_x_cond]
+  weights_types: [none]
+  model_types: [range_gated_xgb_ridge]
+  variants:
+    - name: base
+      overrides: {}
+    - name: depth5
+      overrides:
+        model:
+          xgb:
+            max_depth: 5
+    - name: depth7
+      overrides:
+        model:
+          xgb:
+            max_depth: 7
+    - name: reg_strong
+      overrides:
+        model:
+          xgb:
+            min_child_weight: 5.0
+            reg_lambda: 5.0
+            reg_alpha: 0.1
+            subsample: 0.7
+            colsample_bytree: 0.7
+    - name: lr03_n6000
+      overrides:
+        model:
+          xgb:
+            n_estimators: 6000
+            learning_rate: 0.03
+    - name: lr08_n2000
+      overrides:
+        model:
+          xgb:
+            n_estimators: 2000
+            learning_rate: 0.08

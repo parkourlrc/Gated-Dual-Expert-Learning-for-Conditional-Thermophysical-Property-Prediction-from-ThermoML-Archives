@@ -1,0 +1,77 @@
+run:
+  seed: 7
+  out_dir: runs/unused_in_sweep
+
+data:
+  path: data/processed/tca_dynamic_viscosity.csv
+  default_pressure_pa: 101325
+  task:
+    property: Dynamic viscosity
+  columns:
+    smiles: smiles
+    inchi: inchi
+    temperature: T
+    pressure: P
+    target: y
+    target_error: y_error
+    property: quantitykind
+  transforms:
+    log_target: true
+    eval_on_original_scale: true
+  weights:
+    type: none
+    epsilon: 1.0e-12
+    clip_max: null
+
+split:
+  type: scaffold
+  train_size: 0.8
+  val_size: 0.1
+  test_size: 0.1
+  condition_ood:
+    quantile: 0.8
+
+featurize:
+  type: rdkit_desc
+  include_conditions: true
+  condition_features: physics
+  interaction_features: struct_x_cond
+  morgan_fp:
+    radius: 2
+    n_bits: 2048
+
+model:
+  type: dual_gated_xgb_ridge
+  dual_gated_xgb_ridge:
+    in_range_use_weights: false
+    ood_use_weights: false
+    in_range_cond_dim: null
+    seen_feature_scope: all
+    unseen_feature_scope: base
+    scaffold_gate: train_scaffolds
+  ridge:
+    alpha: 1.0
+  xgb:
+    n_estimators: 3000
+    learning_rate: 0.05
+    max_depth: 6
+    min_child_weight: 1.0
+    subsample: 0.8
+    colsample_bytree: 0.8
+    reg_lambda: 1.0
+    reg_alpha: 0.0
+    gamma: 0.0
+    tree_method: hist
+    early_stopping_rounds: null
+
+sweep:
+  out_dir: runs/paper_tca_dynamic_viscosity/method_dual_gated_sweep_v1
+  seeds: [1, 2, 3]
+  split_types: [random, molecule, scaffold, condition_ood]
+  feature_types: [rdkit_desc]
+  include_conditions: [true]
+  condition_features: [physics]
+  interaction_features: [struct_x_cond]
+  weights_types: [none]
+  model_types: [dual_gated_xgb_ridge]
+

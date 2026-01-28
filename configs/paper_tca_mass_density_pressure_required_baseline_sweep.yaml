@@ -1,0 +1,83 @@
+run:
+  seed: 7
+  out_dir: runs/unused_in_sweep
+
+data:
+  path: data/processed/tca_mass_density_pressure_required.csv
+  task:
+    property: Mass density
+  columns:
+    smiles: smiles
+    inchi: inchi
+    temperature: T
+    pressure: P
+    target: y
+    target_error: y_error
+    property: quantitykind
+  transforms:
+    log_target: false
+    eval_on_original_scale: false
+
+split:
+  type: scaffold
+  train_size: 0.8
+  val_size: 0.1
+  test_size: 0.1
+  condition_ood:
+    quantile: 0.8
+
+featurize:
+  type: rdkit_desc
+  include_conditions: true
+  condition_features: basic
+  morgan_fp:
+    radius: 2
+    n_bits: 2048
+
+model:
+  type: ridge
+  ridge:
+    alpha: 1.0
+  rf:
+    n_estimators: 500
+    min_samples_leaf: 1
+  fp_mlp:
+    hidden_layer_sizes: [512, 256]
+    alpha: 1.0e-4
+    max_iter: 800
+  xgb:
+    n_estimators: 2000
+    learning_rate: 0.05
+    max_depth: 6
+    min_child_weight: 1.0
+    subsample: 0.8
+    colsample_bytree: 0.8
+    reg_lambda: 1.0
+    reg_alpha: 0.0
+    gamma: 0.0
+    tree_method: hist
+    early_stopping_rounds: 100
+  catboost:
+    iterations: 8000
+    learning_rate: 0.03
+    depth: 8
+    l2_leaf_reg: 3.0
+    early_stopping_rounds: 200
+  np_film_mlp:
+    hidden_layer_sizes: [1024, 512, 256]
+    dropout: 0.15
+    lr: 1.0e-3
+    weight_decay: 1.0e-4
+    batch_size: 256
+    max_epochs: 800
+    patience: 80
+    film: true
+    concat_conditions: true
+
+sweep:
+  out_dir: runs/paper_tca_mass_density/baseline_sweep_pressure_required_v1
+  seeds: [1, 2, 3]
+  split_types: [random, molecule, scaffold, condition_ood]
+  feature_types: [rdkit_desc, morgan_fp]
+  include_conditions: [true]
+  model_types: [mean, ridge, rf, xgb, catboost, fp_mlp, np_film_mlp]

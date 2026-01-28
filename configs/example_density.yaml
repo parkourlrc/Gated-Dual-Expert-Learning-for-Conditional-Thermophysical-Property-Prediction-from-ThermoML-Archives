@@ -1,0 +1,46 @@
+run:
+  seed: 7
+  out_dir: runs/example_density
+
+data:
+  path: data/example/physprop_example.csv
+  task:
+    property: density
+  columns:
+    smiles: smiles
+    inchi: inchi
+    temperature: T
+    pressure: P
+    target: y
+    property: property
+
+split:
+  type: scaffold   # random | molecule | scaffold | condition_ood
+  train_size: 0.8
+  val_size: 0.1
+  test_size: 0.1
+  condition_ood:
+    quantile: 0.8   # only used when type=condition_ood
+
+featurize:
+  type: rdkit_desc  # rdkit_desc | morgan_fp
+  morgan_fp:
+    radius: 2
+    n_bits: 2048
+
+model:
+  type: ridge       # mean | median | ridge | svr_rbf | rf | fp_mlp
+  ridge:
+    alpha: 1.0
+  svr_rbf:
+    C: 10.0
+    gamma: scale
+    epsilon: 0.1
+  rf:
+    n_estimators: 500
+    min_samples_leaf: 1
+  fp_mlp:
+    hidden_layer_sizes: [512, 256]
+    alpha: 0.0001
+    max_iter: 500
+

@@ -1,0 +1,67 @@
+run:
+  seed: 7
+  out_dir: runs/unused_in_sweep
+
+data:
+  path: data/processed/tca_mass_density_pressure_required.csv
+  task:
+    property: Mass density
+  columns:
+    smiles: smiles
+    inchi: inchi
+    temperature: T
+    pressure: P
+    target: y
+    target_error: y_error
+    property: quantitykind
+  transforms:
+    log_target: false
+    eval_on_original_scale: false
+  weights:
+    type: inv_var
+    epsilon: 1.0e-12
+    clip_max: 1000000.0
+
+split:
+  type: scaffold
+  train_size: 0.8
+  val_size: 0.1
+  test_size: 0.1
+  condition_ood:
+    quantile: 0.8
+
+featurize:
+  type: morgan_fp
+  include_conditions: true
+  condition_features: basic
+  interaction_features: none
+  morgan_fp:
+    radius: 2
+    n_bits: 2048
+
+model:
+  type: np_film_mlp
+  np_film_mlp:
+    hidden_layer_sizes: [256, 128]
+    dropout: 0.1
+    lr: 1.0e-3
+    weight_decay: 3.0e-4
+    batch_size: 512
+    max_epochs: 200
+    patience: 25
+    film: true
+    concat_conditions: true
+
+sweep:
+  out_dir: runs/paper_tca_mass_density/baseline_npfilm_pressure_required_v2
+  seeds: [1, 2, 3]
+  split_types: [random, molecule, scaffold, condition_ood]
+  feature_types: [morgan_fp]
+  include_conditions: [true]
+  condition_features: [basic]
+  interaction_features: [none]
+  weights_types: [inv_var]
+  model_types: [np_film_mlp]
+  variants:
+    - name: default
+      overrides: {}

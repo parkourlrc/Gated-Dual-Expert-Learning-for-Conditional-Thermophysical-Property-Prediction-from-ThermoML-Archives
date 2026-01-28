@@ -1,0 +1,125 @@
+run:
+  seed: 7
+  out_dir: runs/unused_in_sweep
+
+data:
+  path: data/processed/tca_dynamic_viscosity.csv
+  default_pressure_pa: 101325
+  task:
+    property: Dynamic viscosity
+  columns:
+    smiles: smiles
+    inchi: inchi
+    temperature: T
+    pressure: P
+    target: y
+    target_error: y_error
+    property: quantitykind
+  transforms:
+    log_target: true
+    eval_on_original_scale: true
+  weights:
+    type: none
+    epsilon: 1.0e-12
+    clip_max: null
+
+split:
+  type: scaffold
+  train_size: 0.8
+  val_size: 0.1
+  test_size: 0.1
+  condition_ood:
+    quantile: 0.8
+
+featurize:
+  type: rdkit_desc
+  include_conditions: true
+  condition_features: physics
+  interaction_features: struct_x_cond
+  morgan_fp:
+    radius: 2
+    n_bits: 2048
+
+model:
+  type: dualfeat_range_gated_xgb_deepres_ridge
+  dualfeat_range_gated_xgb_deepres_ridge:
+    in_range_use_weights: false
+    ood_use_weights: false
+    in_range_cond_dim: null
+    t_tolerance_k: 0.0
+    residual_alpha_max: 0.1
+    ood_featurize:
+      type: desc_fp
+      include_conditions: true
+      condition_features: physics
+      interaction_features: struct_x_cond
+      morgan_fp:
+        radius: 2
+        n_bits: 2048
+  dualfeat_range_gated_xgb_ridge:
+    in_range_use_weights: false
+    ood_use_weights: false
+    in_range_cond_dim: null
+    t_tolerance_k: 0.0
+    ood_featurize:
+      type: desc_fp
+      include_conditions: true
+      condition_features: physics
+      interaction_features: struct_x_cond
+      morgan_fp:
+        radius: 2
+        n_bits: 2048
+  ridge:
+    alpha: 1.0
+  xgb:
+    n_estimators: 3500
+    learning_rate: 0.05
+    max_depth: 6
+    min_child_weight: 5.0
+    subsample: 0.7
+    colsample_bytree: 0.7
+    reg_lambda: 5.0
+    reg_alpha: 0.1
+    gamma: 0.0
+    tree_method: hist
+    early_stopping_rounds: null
+  np_film_mlp:
+    hidden_layer_sizes: [128, 64]
+    dropout: 0.1
+    lr: 1.0e-3
+    weight_decay: 3.0e-4
+    batch_size: 512
+    max_epochs: 200
+    patience: 25
+    film: true
+    concat_conditions: true
+
+sweep:
+  out_dir: runs/paper_tca_dynamic_viscosity/method_dualfeat_xgb_deepres_ridgeood_v1
+  seeds: [1, 2, 3]
+  split_types: [random, molecule, scaffold, condition_ood]
+  feature_types: [rdkit_desc]
+  include_conditions: [true]
+  condition_features: [physics]
+  interaction_features: [struct_x_cond]
+  weights_types: [none]
+  model_types: [dualfeat_range_gated_xgb_deepres_ridge]
+  variants:
+    - name: inrange_desc_only__ood_descfp
+      overrides: {}
+    - name: inrange_descfp__ood_descfp
+      overrides:
+        featurize:
+          type: desc_fp
+    - name: inrange_desc_only__ood_morgan_fp
+      overrides:
+        model:
+          dualfeat_range_gated_xgb_deepres_ridge:
+            ood_featurize:
+              type: morgan_fp
+              include_conditions: true
+              condition_features: physics
+              interaction_features: struct_x_cond
+              morgan_fp:
+                radius: 2
+                n_bits: 2048

@@ -1,0 +1,62 @@
+run:
+  seed: 7
+  out_dir: runs/paper_tca_mass_density/method_range_gated_single
+
+data:
+  path: data/processed/tca_mass_density.csv
+  default_pressure_pa: 101325
+  task:
+    property: Mass density
+  columns:
+    smiles: smiles
+    inchi: inchi
+    temperature: T
+    pressure: P
+    target: y
+    target_error: y_error
+    property: quantitykind
+  transforms:
+    log_target: false
+    eval_on_original_scale: false
+  weights:
+    type: inv_var
+    epsilon: 1.0e-12
+    clip_max: 1000000.0
+
+split:
+  type: condition_ood
+  train_size: 0.8
+  val_size: 0.1
+  test_size: 0.1
+  condition_ood:
+    quantile: 0.8
+
+featurize:
+  type: rdkit_desc
+  include_conditions: true
+  condition_features: physics
+  interaction_features: struct_x_cond
+  morgan_fp:
+    radius: 2
+    n_bits: 2048
+
+model:
+  type: range_gated_xgb_ridge
+  range_gated_xgb_ridge:
+    in_range_use_weights: false
+    ood_use_weights: true
+    in_range_cond_dim: 2
+  ridge:
+    alpha: 1.0
+  xgb:
+    n_estimators: 3000
+    learning_rate: 0.05
+    max_depth: 6
+    min_child_weight: 1.0
+    subsample: 0.8
+    colsample_bytree: 0.8
+    reg_lambda: 1.0
+    reg_alpha: 0.0
+    gamma: 0.0
+    tree_method: hist
+    early_stopping_rounds: null

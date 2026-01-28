@@ -1,0 +1,86 @@
+run:
+  seed: 7
+  out_dir: runs/unused_in_sweep
+
+data:
+  path: data/processed/tca_mass_density_pressure_required.csv
+  task:
+    property: Mass density
+  columns:
+    smiles: smiles
+    inchi: inchi
+    temperature: T
+    pressure: P
+    target: y
+    target_error: y_error
+    property: quantitykind
+  transforms:
+    log_target: false
+    eval_on_original_scale: false
+  weights:
+    type: inv_var
+    epsilon: 1.0e-12
+    clip_max: 1000000.0
+
+split:
+  type: scaffold
+  train_size: 0.8
+  val_size: 0.1
+  test_size: 0.1
+  condition_ood:
+    quantile: 0.8
+
+featurize:
+  type: rdkit_desc
+  include_conditions: true
+  condition_features: basic
+  interaction_features: none
+  morgan_fp:
+    radius: 2
+    n_bits: 2048
+
+model:
+  type: dualfeat_range_gated_deep_ridge
+  dualfeat_range_gated_deep_ridge:
+    in_range_use_weights: false
+    ood_use_weights: true
+    in_range_cond_dim: null
+    ood_featurize:
+      type: morgan_fp
+      include_conditions: true
+      condition_features: basic
+      interaction_features: struct_x_cond
+      morgan_fp:
+        radius: 2
+        n_bits: 2048
+  ridge:
+    alpha: 1.0
+  np_film_mlp:
+    hidden_layer_sizes: [512, 256]
+    dropout: 0.1
+    lr: 8.0e-4
+    weight_decay: 3.0e-4
+    batch_size: 256
+    max_epochs: 800
+    patience: 80
+    film: true
+    concat_conditions: true
+
+sweep:
+  out_dir: runs/paper_tca_mass_density/method_deep_pressure_required_v1
+  seeds: [1, 2, 3]
+  split_types: [random, molecule, scaffold, condition_ood]
+  feature_types: [rdkit_desc]
+  include_conditions: [true]
+  condition_features: [basic]
+  interaction_features: [none]
+  weights_types: [inv_var]
+  model_types: [dualfeat_range_gated_deep_ridge]
+  variants:
+    - name: default
+      overrides: {}
+    - name: no_gate
+      overrides:
+        model:
+          type: np_film_mlp
+

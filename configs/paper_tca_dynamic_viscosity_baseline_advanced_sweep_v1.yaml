@@ -1,0 +1,67 @@
+run:
+  seed: 7
+  out_dir: runs/unused_in_sweep
+
+data:
+  path: data/processed/tca_dynamic_viscosity.csv
+  default_pressure_pa: 101325
+  task:
+    property: Dynamic viscosity
+  columns:
+    smiles: smiles
+    inchi: inchi
+    temperature: T
+    pressure: P
+    target: y
+    target_error: y_error
+    property: quantitykind
+  transforms:
+    log_target: true
+    eval_on_original_scale: true
+
+split:
+  type: scaffold
+  train_size: 0.8
+  val_size: 0.1
+  test_size: 0.1
+  condition_ood:
+    quantile: 0.8
+
+featurize:
+  type: rdkit_desc
+  include_conditions: true
+  condition_features: basic
+  morgan_fp:
+    radius: 2
+    n_bits: 2048
+
+model:
+  type: catboost
+  catboost:
+    iterations: 600
+    learning_rate: 0.03
+    depth: 6
+    l2_leaf_reg: 3.0
+    early_stopping_rounds: 50
+  fp_mlp:
+    hidden_layer_sizes: [512, 256]
+    alpha: 1.0e-4
+    max_iter: 400
+  np_film_mlp:
+    hidden_layer_sizes: [128, 64]
+    dropout: 0.1
+    lr: 1.0e-3
+    weight_decay: 3.0e-4
+    batch_size: 512
+    max_epochs: 80
+    patience: 10
+    film: true
+    concat_conditions: true
+
+sweep:
+  out_dir: runs/paper_tca_dynamic_viscosity/baseline_advanced_sweep_v3
+  seeds: [1, 2, 3]
+  split_types: [random, molecule, scaffold, condition_ood]
+  feature_types: [rdkit_desc, morgan_fp]
+  include_conditions: [true]
+  model_types: [catboost, fp_mlp, np_film_mlp]
